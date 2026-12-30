@@ -61,6 +61,21 @@ app.get('/api/ready', (_req, res) => {
   });
 });
 
+app.post("/test-temp-password", async (req, res) => {
+  if (!process.env.TEST_KEY || req.get("x-test-key") !== process.env.TEST_KEY) {
+    return res.sendStatus(401);
+  }
+  const password = crypto.randomBytes(9).toString("base64url");
+  try {
+    await sendMail(process.env.TEST_EMAIL, "Your temporary password",
+      `Temporary password: ${password}`);
+    res.json({ sent: true });
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).json({ sent: false });
+  }
+});
+
 // Rate limits tuned per surface (swap store to Redis in multi-node production)
 const makeLimiter = (windowMs, max, skip) =>
   rateLimit({
